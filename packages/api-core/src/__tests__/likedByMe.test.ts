@@ -93,7 +93,6 @@ const row = (id: string, extra: Record<string, any> = {}) => ({
   dating_category: 'serious',
   photo_url: '/uploads/a.webp',
   thumbnail_url: '/uploads/a_thumb.webp',
-  match_id: null,
   ...extra,
 });
 
@@ -112,23 +111,25 @@ const get = (url: string) =>
   app.inject({ method: 'GET', url, headers: { authorization: `Bearer ${token}` } });
 
 describe('GET /matches/liked', () => {
-  it('lists the people the viewer liked, newest first, with match and super like flags', async () => {
-    state.listRows = [row(LIKED, { action: 'super_like' }), row(OTHER, { match_id: 'm1' })];
+  it('lists the people the viewer liked, newest first, with the super like flag', async () => {
+    state.listRows = [row(LIKED, { action: 'super_like' }), row(OTHER)];
     const res = await get('/api/v1/matches/liked');
     expect(res.statusCode).toBe(200);
     const { liked, nextCursor } = res.json().data;
     expect(liked).toHaveLength(2);
-    expect(liked[0]).toMatchObject({ userId: LIKED, displayName: 'Priya', isSuperLike: true, matched: false });
-    expect(liked[1]).toMatchObject({ userId: OTHER, isSuperLike: false, matched: true });
+    expect(liked[0]).toMatchObject({ userId: LIKED, displayName: 'Priya', isSuperLike: true });
+    expect(liked[1]).toMatchObject({ userId: OTHER, isSuperLike: false });
     expect(nextCursor).toBeNull();
 
     const [sql, params] = mockQuery.mock.calls[0];
     expect(params).toEqual([VIEWER, 26]);
-    // Only the viewer's own likes, open accounts, no blocks, no rejected likes
+    // Only the viewer's own likes still waiting: no match, no answer, open
+    // accounts, no blocks
     expect(sql).toContain('WHERE ui.actor_id = $1');
     expect(sql).toContain('u.is_active = TRUE');
     expect(sql).toContain('user_blocks');
     expect(sql).toContain('ui.is_mutual = FALSE AND ui.responded_at IS NULL');
+    expect(sql).not.toContain('is_mutual = TRUE');
   });
 
   it('gives a cursor when another page exists, and reads after it', async () => {

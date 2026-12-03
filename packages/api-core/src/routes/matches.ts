@@ -105,21 +105,14 @@ const NOT_SWIPEABLE_SQL = `
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** The viewer's ($1) active match with `other`, as a LATERAL subquery `m`. */
-const SENT_LIKE_MATCH_SQL = (other: string) => `
-  SELECT id FROM ${TABLES.MATCHES}
-  WHERE is_active = TRUE
-    AND ((user_a_id = $1 AND user_b_id = ${other}) OR (user_a_id = ${other} AND user_b_id = $1))
-  LIMIT 1`;
-
 /**
- * Which of the viewer's ($1) likes `ui` the "You liked" page lists, joined to
- * the liked user `u` and match `m` (SENT_LIKE_MATCH_SQL): one still waiting,
- * or one that became a match still active. Never across a block.
+ * Which of the viewer's ($1) likes `ui` on user `u` the "You liked" page
+ * lists: only one still waiting for an answer. Accepted (a match) or
+ * rejected, it leaves. Never across a block.
  */
 const SENT_LIKE_LISTED_SQL = `
   ui.action IN ('like', 'super_like')
-  AND ((ui.is_mutual = FALSE AND ui.responded_at IS NULL) OR (ui.is_mutual = TRUE AND m.id IS NOT NULL))
+  AND ui.is_mutual = FALSE AND ui.responded_at IS NULL
   AND NOT EXISTS (
     SELECT 1 FROM ${TABLES.USER_BLOCKS} b
     WHERE (b.blocker_id = $1 AND b.blocked_id = u.id) OR (b.blocker_id = u.id AND b.blocked_id = $1)
@@ -899,10 +892,9 @@ export async function matchRoutes(app: FastifyInstance) {
   });
 
   // ─── People the viewer liked ─────────────────────────
-  // Newest first, paged like GET /likes. Listed: likes still waiting for an
-  // answer, and likes that became a match still active. A like the other
-  // person rejected leaves the list without saying so (they return to the
-  // deck, NOT_SWIPEABLE_SQL), as does a closed account or a block either way.
+  // Newest first, paged like GET /likes: only likes still waiting for an
+  // answer (SENT_LIKE_LISTED_SQL). Accepted, rejected, a closed account or a
+  // block either way, and they leave without saying which.
   app.get('/liked', async (request: FastifyRequest, reply: FastifyReply) => {
     const { sub: userId } = request.user as any;
     const q = request.query as { limit?: string; cursor?: string };
@@ -927,7 +919,6 @@ export async function matchRoutes(app: FastifyInstance) {
               u.dating_category,
               pp.url as photo_url,
               pp.thumbnail_url as thumbnail_url,
-              m.id as match_id,
               ${cursorTimestampSql('ui.created_at')} as liked_at_text
        FROM ${TABLES.USER_INTERACTIONS} ui
        JOIN ${TABLES.USERS} u ON u.id = ui.target_id AND u.is_active = TRUE
@@ -935,7 +926,6 @@ export async function matchRoutes(app: FastifyInstance) {
          SELECT url, thumbnail_url FROM ${TABLES.PROFILE_PHOTOS}
          WHERE user_id = u.id AND is_primary = TRUE LIMIT 1
        ) pp ON TRUE
-       LEFT JOIN LATERAL (${SENT_LIKE_MATCH_SQL('u.id')}) m ON TRUE
        WHERE ui.actor_id = $1
          AND ${SENT_LIKE_LISTED_SQL}
          ${after ? 'AND (ui.created_at, ui.id) < ($3::timestamptz, $4::uuid)' : ''}
@@ -960,7 +950,6 @@ export async function matchRoutes(app: FastifyInstance) {
       isVerified: row.is_verified,
       datingCategory: row.dating_category || undefined,
       isSuperLike: row.action === 'super_like',
-      matched: row.match_id != null,
     }));
     const last = rows[rows.length - 1];
 
@@ -987,14 +976,13 @@ export async function matchRoutes(app: FastifyInstance) {
     const likeResult = await query(
       `SELECT 1 FROM ${TABLES.USER_INTERACTIONS} ui
        JOIN ${TABLES.USERS} u ON u.id = ui.target_id AND u.is_active = TRUE
-       LEFT JOIN LATERAL (${SENT_LIKE_MATCH_SQL('u.id')}) m ON TRUE
        WHERE ui.actor_id = $1 AND ui.target_id = $2
          AND ${SENT_LIKE_LISTED_SQL}`,
       [userId, likedId],
     );
     if (!likeResult.rows[0]) return notFound();
 
-    // Never says "Liked you": a like back would have made it a match
+    // Never says "Liked you": their like back would have made it a match
     const userResult = await loadProfileRow(likedId, userId, false);
     if (!userResult.rows[0]) return notFound();
 
