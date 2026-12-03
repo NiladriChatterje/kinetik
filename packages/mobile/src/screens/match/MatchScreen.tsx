@@ -1,7 +1,7 @@
-import React, { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react'; import {
+import React, { useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo } from 'react'; import {
   View, Text, StyleSheet, Dimensions, TouchableOpacity,
   ActivityIndicator, Alert, Animated,
-  ScrollView,
+  ScrollView, PanResponder,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -92,6 +92,21 @@ export function SwipeCard({ profile }: { profile: SwipeProfile }) {
     setPhotoIndex((prev) => (prev - 1 + photoCount) % photoCount);
   };
 
+  // Slide sideways on the photos to change photo. React Native offers a move
+  // to the inner view before the card's swipe (BounceSwipe), so this one
+  // takes it first and never hands it over: the card stays put. With one
+  // photo it takes nothing, and the photo swipes the card like the rest.
+  const photoSwipe = useMemo(() => PanResponder.create({
+    onMoveShouldSetPanResponder: (_, g) =>
+      photoCount > 1 && Math.abs(g.dx) > 8 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
+    onPanResponderTerminationRequest: () => false,
+    onPanResponderRelease: (_, g) => {
+      if (g.dx < -40 || g.vx < -0.5) goToNextPhoto();
+      else if (g.dx > 40 || g.vx > 0.5) goToPrevPhoto();
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }), [photoCount]);
+
   // Scrollable card content — the card fills the page and scrolls to the end
   // of the view (no fixed height).
   return (
@@ -102,7 +117,7 @@ export function SwipeCard({ profile }: { profile: SwipeProfile }) {
         bounces={false}
       >
         {/* Photo Gallery */}
-        <View style={styles.cardImageContainer}>
+        <View style={styles.cardImageContainer} {...photoSwipe.panHandlers}>
           {currentPhoto ? (<TouchableOpacity
             activeOpacity={1}
             // On release, so a swipe that starts on the photo doesn't flip it
