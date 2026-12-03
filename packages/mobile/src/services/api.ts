@@ -1161,6 +1161,21 @@ class ApiClient {
     return this.request<{ profile: any }>(`/api/v1/matches/likes/${userId}/profile`);
   }
 
+  /**
+   * People this account liked, newest first, one page at a time: likes still
+   * waiting and likes that became a match. `nextCursor` is null on the last page.
+   */
+  async getSentLikes(page: { limit?: number; cursor?: string } = {}) {
+    return this.request<{ liked: any[]; nextCursor: string | null }>(
+      `/api/v1/matches/liked${pageQuery(page)}`,
+    );
+  }
+
+  /** The full profile of someone this account liked, read only, shaped like a deck card. */
+  async getLikedProfile(userId: string) {
+    return this.request<{ profile: any }>(`/api/v1/matches/liked/${userId}/profile`);
+  }
+
   /** A match partner's full profile, shaped like a deck card, to open from the chat. */
   async getMatchPartnerProfile(matchId: string) {
     return this.request<{ profile: any }>(`/api/v1/matches/${matchId}/partner`);

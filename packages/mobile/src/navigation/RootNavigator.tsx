@@ -99,6 +99,8 @@ import { PrimaryPhotoSelfieScreen } from '../screens/wallet/PrimaryPhotoSelfieSc
 import { SubscriptionCheckoutScreen } from '../screens/wallet/SubscriptionCheckoutScreen';
 import { BillingHistoryScreen } from '../screens/wallet/BillingHistoryScreen';
 import { PartnerProfileScreen } from '../screens/match/PartnerProfileScreen';
+import { SentLikesScreen } from '../screens/match/SentLikesScreen';
+import { LikedProfileScreen } from '../screens/match/LikedProfileScreen';
 
 // Notifications
 import { NotificationHandler } from '../hooks/useNotifications';
@@ -129,6 +131,10 @@ export type RootStackParamList = {
   Chat: { matchId: string; partnerName: string; partnerId?: string; partnerPhotoUrl?: string; locked?: boolean };
   // A match partner's full profile, opened from the chat header
   PartnerProfile: { matchId: string; partnerId: string; partnerName: string };
+  // The people this account liked, opened from the Likes list
+  SentLikes: undefined;
+  // One of them, read only
+  LikedProfile: { userId: string; name: string };
   KYCVerify: undefined;
   // Selfie check before a photo becomes the primary profile photo; with
   // reverify, the same check on the photo that already is, to earn the
@@ -338,6 +344,8 @@ export function RootNavigator() {
         <RootStack.Screen name="ChatList" component={ChatListScreen} />
         <RootStack.Screen name="Chat" component={ChatScreen} />
         <RootStack.Screen name="PartnerProfile" component={PartnerProfileScreen} />
+        <RootStack.Screen name="SentLikes" component={SentLikesScreen} />
+        <RootStack.Screen name="LikedProfile" component={LikedProfileScreen} />
         {/* Existing root overlay screens */}
         <RootStack.Screen name="LockStatus" component={LockStatusScreen} />
         <RootStack.Screen name="CalendarSync" component={CalendarSyncScreen} />

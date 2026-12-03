@@ -369,6 +369,22 @@ export const LikeListScreen: React.FC<{ navigation: any; paneToggle?: LikesPaneT
     <View style={{ width: 24 }} />
   );
 
+  // To the people this account liked (SentLikesScreen), above the list in
+  // every state: loading, empty or full
+  const sentLikesLink = (
+    <TouchableOpacity
+      style={styles.sentLink}
+      activeOpacity={0.7}
+      onPress={() => navigation.navigate('SentLikes')}
+      accessibilityRole="button"
+      accessibilityLabel="People you liked"
+    >
+      <Ionicons name="heart-outline" size={18} color={colors.textPrimary} />
+      <Text style={styles.sentLinkText}>People you liked</Text>
+      <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+    </TouchableOpacity>
+  );
+
   if (loading) {
     return (
       <SafeAreaView style={styles.container}>
@@ -377,6 +393,7 @@ export const LikeListScreen: React.FC<{ navigation: any; paneToggle?: LikesPaneT
           <Text style={styles.headerTitle}>Likes</Text>
           <View style={{ width: 24 }} />
         </View>
+        {sentLikesLink}
         <View style={[styles.centered, listEnd]}>
           <ActivityIndicator size="large" color={colors.primary} />
         </View>
@@ -393,6 +410,7 @@ export const LikeListScreen: React.FC<{ navigation: any; paneToggle?: LikesPaneT
           <Ionicons name="refresh" size={22} color={colors.textSecondary} />
         </TouchableOpacity>
       </View>
+      {sentLikesLink}
 
       {likes.length === 0 && hiddenCount === 0 ? (
         <View style={[styles.centered, listEnd]}>
@@ -502,6 +520,17 @@ const styles = StyleSheet.create({
   emptySubtitle: { ...typography.body1, color: colors.textMuted, marginTop: spacing.sm, textAlign: 'center' },
   list: { padding: spacing.lg, gap: spacing.md },
   footer: { alignItems: 'center', paddingVertical: spacing.lg },
+  sentLink: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    marginHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.lg,
+    borderRadius: radius.xl,
+    backgroundColor: colors.surface,
+  },
+  sentLinkText: { ...typography.body1, fontWeight: '600', color: colors.textPrimary, flex: 1 },
   footerText: { ...typography.body2, color: colors.textSecondary },
 
   // Locked (free account)
