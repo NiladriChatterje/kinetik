@@ -23,7 +23,6 @@ interface SentLike {
   isVerified: boolean;
   datingCategory?: DatingCategory;
   isSuperLike: boolean;
-  matched: boolean;
 }
 
 /** When they were liked: "now", "5m", "3h", "2d", "4w". */
@@ -40,8 +39,8 @@ function likedAgo(iso: string): string {
 
 /**
  * The people this account liked, opened from the Likes list. Read only: a
- * tap opens their full profile (LikedProfileScreen). Likes still waiting and
- * matches are listed; a rejected like leaves quietly (server, GET /liked).
+ * tap opens their full profile (LikedProfileScreen). Only likes still
+ * waiting: accepted or rejected, they leave quietly (server, GET /liked).
  */
 export const SentLikesScreen: React.FC = () => {
   const navigation = useNavigation<any>();
@@ -158,14 +157,6 @@ export const SentLikesScreen: React.FC = () => {
               <Text style={[styles.tagText, styles.darkTagText]}>Super like</Text>
             </View>
           )}
-          <View style={styles.tag}>
-            <Ionicons
-              name={item.matched ? 'heart' : 'time-outline'}
-              size={10}
-              color={colors.textSecondary}
-            />
-            <Text style={styles.tagText}>{item.matched ? 'Matched' : 'Waiting'}</Text>
-          </View>
         </View>
       </View>
       <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />

@@ -1162,8 +1162,8 @@ class ApiClient {
   }
 
   /**
-   * People this account liked, newest first, one page at a time: likes still
-   * waiting and likes that became a match. `nextCursor` is null on the last page.
+   * People this account liked whose answer is still waiting, newest first,
+   * one page at a time. `nextCursor` is null on the last page.
    */
   async getSentLikes(page: { limit?: number; cursor?: string } = {}) {
     return this.request<{ liked: any[]; nextCursor: string | null }>(
